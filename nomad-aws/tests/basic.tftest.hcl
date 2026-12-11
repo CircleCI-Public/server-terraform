@@ -178,6 +178,37 @@ run "test_docker_version_by_ubuntu_release" {
   }
 }
 
+run "test_debian_startup_script" {
+  variables {
+    nomad_server_hostname = "example.com"
+    blocked_cidrs         = ["192.168.1.0/24"]
+    dns_server            = "192.168.0.2"
+    nodes                 = 3
+    vpc_id                = "vpc-12345678"
+    aws_region            = "us-east-1"
+    basename              = "cci-nomad"
+    machine_image_os      = "debian"
+  }
+
+  assert {
+    condition = alltrue([
+      strcontains(data.cloudinit_config.nomad_user_data.part[0].content, "https://download.docker.com/linux/debian $CODENAME stable"),
+      strcontains(data.cloudinit_config.nomad_user_data.part[0].content, "DOCKER_VERSION=\"5:28.1.1-1~debian.12~bookworm\""),
+      strcontains(data.cloudinit_config.nomad_user_data.part[0].content, "/home/admin/.bashrc"),
+    ])
+    error_message = "Debian clients should use the Debian Docker repository, the bookworm docker-ce package and the admin user"
+  }
+
+  assert {
+    condition = !anytrue([
+      strcontains(data.cloudinit_config.nomad_user_data.part[0].content, "linux/ubuntu"),
+      strcontains(data.cloudinit_config.nomad_user_data.part[0].content, "add-apt-repository"),
+      strcontains(data.cloudinit_config.nomad_user_data.part[0].content, "lsb_release"),
+    ])
+    error_message = "The Debian startup script should not use Ubuntu-only repositories or tools"
+  }
+}
+
 run "test_security_group_configuration" {
   variables {
     nomad_server_hostname = "example.com"

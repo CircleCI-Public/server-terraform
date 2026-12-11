@@ -62,7 +62,7 @@ data "cloudinit_config" "nomad_user_data" {
   part {
     content_type = "text/x-shellscript"
     content = templatefile(
-      "${path.module}/template/nomad-startup.sh.tpl",
+      "${path.module}/template/${var.machine_image_os == "debian" ? "nomad-startup-debian.sh.tpl" : "nomad-startup.sh.tpl"}",
       {
         nomad_version            = var.nomad_client_version
         client_tls_cert          = module.nomad_tls.nomad_client_cert

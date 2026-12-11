@@ -207,6 +207,17 @@ variable "use_podman" {
   default     = false
 }
 
+variable "machine_image_os" {
+  type        = string
+  description = "Operating system of the Nomad client AMI. It selects the client startup script. Use \"ubuntu\" for the CircleCIServerNomad* and ServerNomadV2-* AMIs, and \"debian\" for a Debian 12 AMI."
+  default     = "ubuntu"
+
+  validation {
+    condition     = contains(["ubuntu", "debian"], var.machine_image_os)
+    error_message = "machine_image_os must be \"ubuntu\" or \"debian\"."
+  }
+}
+
 variable "podman_cpu_quota_percent" {
   type        = number
   description = "Percentage of total CPUs allocated to the circleci.slice for job execution when using podman. The remaining CPUs are available for system services under contention via CPUWeight. (e.g. 90 = 90% of total CPUs)"
