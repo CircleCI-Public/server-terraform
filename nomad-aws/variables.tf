@@ -195,6 +195,17 @@ variable "use_ntp" {
   default     = true
 }
 
+variable "machine_image_os" {
+  type        = string
+  description = "Operating system of the Nomad AMI. It selects the client startup script and the root device name (/dev/sda1 for \"ubuntu\", /dev/xvda for \"debian\") of clients and servers. It does not select the AMI: when you set \"debian\", also set machine_image_names to match Debian 12 AMIs only."
+  default     = "ubuntu"
+
+  validation {
+    condition     = contains(["ubuntu", "debian"], var.machine_image_os)
+    error_message = "machine_image_os must be \"ubuntu\" or \"debian\"."
+  }
+}
+
 variable "allowed_ips_retry_ssh" {
   type        = list(string)
   description = "List of IPv4 ranges that are permitted to access nomad nodes for the retry-with-ssh feature"
