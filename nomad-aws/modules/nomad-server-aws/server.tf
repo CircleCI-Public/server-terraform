@@ -37,7 +37,7 @@ resource "aws_launch_template" "nomad-servers" {
     associate_public_ip_address = var.public_ip
   }
   block_device_mappings {
-    device_name = var.machine_image_os == "debian" ? "/dev/xvda" : "/dev/sda1"
+    device_name = "/dev/xvda"
     ebs {
       volume_size = var.disk_size_gb
     }

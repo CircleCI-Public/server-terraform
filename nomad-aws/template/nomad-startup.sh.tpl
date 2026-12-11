@@ -3,6 +3,8 @@
 export DEBIAN_FRONTEND=noninteractive
 UNAME="$(uname -r)"
 export UNAME
+CODENAME="$(. /etc/os-release && echo "$VERSION_CODENAME")"
+[ "$CODENAME" = "bookworm" ] || { echo "nomad-startup.sh needs Debian 12 (bookworm), found '$CODENAME'. Check machine_image_names."; exit 1; }
 
 retry() {
     local -r -i max_attempts=${apt_retry_max_attempts}
@@ -35,8 +37,8 @@ export INSTANCE_ID
 echo "INSTANCE_ID: $INSTANCE_ID"
 
 # Setting up PS1
-# PS1 = ubuntu@ip-172-16-4-15-client
-echo 'export PS1="\[\033[01;32m\]\u@\h-client\[\033[00m\]:\[\033[01;34m\]\w\[\033[00m\]\$ "' >> /home/ubuntu/.bashrc
+# PS1 = admin@ip-172-16-4-15-client
+echo 'export PS1="\[\033[01;32m\]\u@\h-client\[\033[00m\]:\[\033[01;34m\]\w\[\033[00m\]\$ "' >> /home/admin/.bashrc
 
 echo "--------------------------------------"
 echo "      Setting environment variables"
@@ -129,15 +131,16 @@ echo "--------------------------------------"
 echo "  Adding HashiCorp apt repository"
 echo "--------------------------------------"
 wget -O- https://apt.releases.hashicorp.com/gpg | gpg --dearmor -o /usr/share/keyrings/hashicorp-archive-keyring.gpg
-echo "deb [signed-by=/usr/share/keyrings/hashicorp-archive-keyring.gpg] https://apt.releases.hashicorp.com $(lsb_release -cs) main" | tee /etc/apt/sources.list.d/hashicorp.list
+echo "deb [signed-by=/usr/share/keyrings/hashicorp-archive-keyring.gpg] https://apt.releases.hashicorp.com $CODENAME main" | tee /etc/apt/sources.list.d/hashicorp.list
 
 if [ "${use_podman}" != "true" ]; then
 echo "--------------------------------------"
 echo "  Adding Docker apt repository"
 echo "--------------------------------------"
-retry apt-get install -y apt-transport-https ca-certificates curl software-properties-common
-curl -fsSL https://download.docker.com/linux/ubuntu/gpg | apt-key add -
-retry add-apt-repository -y --no-update "deb [arch=amd64] https://download.docker.com/linux/ubuntu $(lsb_release -cs) stable"
+retry apt-get install -y apt-transport-https ca-certificates curl
+install -m 0755 -d /etc/apt/keyrings
+retry curl -fsSL https://download.docker.com/linux/debian/gpg -o /etc/apt/keyrings/docker.asc
+echo "deb [arch=amd64 signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/debian $CODENAME stable" | tee /etc/apt/sources.list.d/docker.list
 fi
 
 echo "-------------------------------------------"
@@ -195,13 +198,6 @@ EOT
 
 echo "circleci.slice: CPUQuota=$CIRCLECI_CPU_QUOTA TasksMax=$CIRCLECI_TASKS_MAX"
 
-# Ubuntu 22.04 LLVM sanitizer workaround
-# See https://github.com/google/sanitizers/issues/1716#issuecomment-2010399341
-ubuntu_version=$(. /etc/os-release && echo "$VERSION_ID")
-if [ "$ubuntu_version" = "22.04" ]; then
-    sysctl vm.mmap_rnd_bits=28
-fi
-
 systemctl daemon-reload
 
 # Pre-cache podman info for docker-agent
@@ -213,11 +209,7 @@ echo "--------------------------------------"
 echo "        Installing Docker"
 echo "--------------------------------------"
 retry apt-get install -y "linux-image-$UNAME"
-# Docker publishes one package per Ubuntu release. 22.04 and any other release keep the jammy package.
-case "$(lsb_release -cs)" in
-    noble) DOCKER_VERSION="5:28.1.1-1~ubuntu.24.04~noble" ;;
-    *)     DOCKER_VERSION="5:28.1.1-1~ubuntu.22.04~jammy" ;;
-esac
+DOCKER_VERSION="5:28.1.1-1~debian.12~bookworm"
 echo "Installing docker-ce $DOCKER_VERSION"
 retry apt-get -y install docker-ce="$DOCKER_VERSION" \
                    docker-ce-cli="$DOCKER_VERSION"

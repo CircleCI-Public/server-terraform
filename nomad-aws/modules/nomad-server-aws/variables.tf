@@ -58,7 +58,7 @@ variable "ssh_key_name" {
 variable "disk_size_gb" {
   type        = number
   default     = 20
-  description = "The volume size, in GB to each nomad client's /dev/sda1 disk."
+  description = "The volume size, in GB to each nomad client's /dev/xvda disk."
 }
 
 variable "public_ip" {
@@ -83,13 +83,7 @@ variable "machine_image_owners" {
 variable "machine_image_names" {
   type        = list(string)
   description = "Strings to filter image names for nomad virtual machine images."
-  default     = ["ServerNomadV2-*"]
-}
-
-variable "machine_image_os" {
-  type        = string
-  description = "Operating system of the Nomad server AMI. It selects the root device name: /dev/xvda for \"debian\", /dev/sda1 otherwise."
-  default     = "ubuntu"
+  default     = ["ServerNomadV3-*"]
 }
 
 #

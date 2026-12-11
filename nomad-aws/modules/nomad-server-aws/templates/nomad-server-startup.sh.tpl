@@ -37,8 +37,8 @@ INSTANCE_ID=$(cloud-init query local_hostname)
 export INSTANCE_ID
 
 # Setting up PS1
-# PS1 = ubuntu@ip-172-16-4-15-server
-echo 'export PS1="\[\033[01;32m\]\u@\h-server\[\033[00m\]:\[\033[01;34m\]\w\[\033[00m\]\$ "' >> /home/ubuntu/.bashrc
+# PS1 = admin@ip-172-16-4-15-server
+echo 'export PS1="\[\033[01;32m\]\u@\h-server\[\033[00m\]:\[\033[01;34m\]\w\[\033[00m\]\$ "' >> /home/admin/.bashrc
 
 echo "--------------------------------------"
 echo "      Setting environment variables"
