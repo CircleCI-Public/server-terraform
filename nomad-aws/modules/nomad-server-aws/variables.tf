@@ -86,6 +86,12 @@ variable "machine_image_names" {
   default     = ["ServerNomadV2-*"]
 }
 
+variable "machine_image_os" {
+  type        = string
+  description = "Operating system of the Nomad server AMI. It selects the root device name: /dev/xvda for \"debian\", /dev/sda1 otherwise."
+  default     = "ubuntu"
+}
+
 #
 #Variables for ASG
 #
