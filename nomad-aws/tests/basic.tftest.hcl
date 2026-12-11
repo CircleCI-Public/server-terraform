@@ -57,8 +57,8 @@ run "test_launch_template_configuration" {
   }
 
   assert {
-    condition     = aws_launch_template.nomad_clients.block_device_mappings[0].device_name == "/dev/sda1"
-    error_message = "Ubuntu clients should size the /dev/sda1 root device"
+    condition     = aws_launch_template.nomad_clients.block_device_mappings[0].device_name == "/dev/xvda"
+    error_message = "Clients should default to the Debian /dev/xvda root device"
   }
 }
 
@@ -100,6 +100,7 @@ run "test_docker_version_by_ubuntu_release" {
     vpc_id                = "vpc-12345678"
     aws_region            = "us-east-1"
     basename              = "cci-nomad"
+    machine_image_os      = "ubuntu"
   }
 
   assert {
@@ -118,6 +119,11 @@ run "test_docker_version_by_ubuntu_release" {
       strcontains(data.cloudinit_config.nomad_user_data.part[0].content, "docker-ce-cli=\"$DOCKER_VERSION\""),
     ])
     error_message = "docker-ce and docker-ce-cli should install the version selected for the Ubuntu release"
+  }
+
+  assert {
+    condition     = aws_launch_template.nomad_clients.block_device_mappings[0].device_name == "/dev/sda1"
+    error_message = "Ubuntu clients should size the /dev/sda1 root device"
   }
 }
 
