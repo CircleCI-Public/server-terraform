@@ -209,7 +209,7 @@ variable "use_podman" {
 
 variable "machine_image_os" {
   type        = string
-  description = "Operating system of the Nomad client AMI. It selects the client startup script. Use \"ubuntu\" for the CircleCIServerNomad* and ServerNomadV2-* AMIs, and \"debian\" for a Debian 12 AMI."
+  description = "Operating system of the Nomad AMI. It selects the client startup script and the root device name (/dev/sda1 for \"ubuntu\", /dev/xvda for \"debian\") of clients and servers. It does not select the AMI: when you set \"debian\", also set machine_image_names to match Debian 12 AMIs only."
   default     = "ubuntu"
 
   validation {

@@ -110,7 +110,7 @@ resource "aws_launch_template" "nomad_clients" {
   }
 
   block_device_mappings {
-    device_name = "/dev/sda1"
+    device_name = var.machine_image_os == "debian" ? "/dev/xvda" : "/dev/sda1"
 
     ebs {
       volume_type = var.volume_type

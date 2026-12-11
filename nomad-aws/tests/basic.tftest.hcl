@@ -93,6 +93,11 @@ run "test_launch_template_configuration" {
     condition     = aws_launch_template.nomad_clients.block_device_mappings[0].ebs[0].volume_size == 100
     error_message = "Launch template should have correct disk size"
   }
+
+  assert {
+    condition     = aws_launch_template.nomad_clients.block_device_mappings[0].device_name == "/dev/sda1"
+    error_message = "Ubuntu clients should size the /dev/sda1 root device"
+  }
 }
 
 run "test_autoscaling_group_configuration" {
@@ -206,6 +211,11 @@ run "test_debian_startup_script" {
       strcontains(data.cloudinit_config.nomad_user_data.part[0].content, "lsb_release"),
     ])
     error_message = "The Debian startup script should not use Ubuntu-only repositories or tools"
+  }
+
+  assert {
+    condition     = aws_launch_template.nomad_clients.block_device_mappings[0].device_name == "/dev/xvda"
+    error_message = "Debian clients should size the /dev/xvda root device"
   }
 }
 
