@@ -241,3 +241,45 @@ run "test_default_client_image" {
     error_message = "Clients should use the Ubuntu 24.04 CircleCI Server Nomad image family by default"
   }
 }
+
+run "test_debian_startup_script" {
+  variables {
+    region                = "us-east1"
+    zone                  = "us-east1-a"
+    nomad_server_hostname = "example.com"
+    name                  = "test-nomad"
+    machine_image_os      = "debian"
+  }
+
+  assert {
+    condition = alltrue([
+      strcontains(google_compute_instance_template.nomad.metadata_startup_script, "https://download.docker.com/linux/debian $CODENAME stable"),
+      strcontains(google_compute_instance_template.nomad.metadata_startup_script, "DOCKER_VERSION=\"5:28.5.2-1~debian.12~bookworm\""),
+      strcontains(google_compute_instance_template.nomad.metadata_startup_script, "https://apt.releases.hashicorp.com $CODENAME main"),
+    ])
+    error_message = "Debian clients should use the Debian Docker repository, the bookworm docker-ce package and the codename from /etc/os-release"
+  }
+
+  assert {
+    condition = !anytrue([
+      strcontains(google_compute_instance_template.nomad.metadata_startup_script, "linux/ubuntu"),
+      strcontains(google_compute_instance_template.nomad.metadata_startup_script, "add-apt-repository"),
+      strcontains(google_compute_instance_template.nomad.metadata_startup_script, "apt-key"),
+      strcontains(google_compute_instance_template.nomad.metadata_startup_script, "lsb_release"),
+    ])
+    error_message = "The Debian startup script should not use Ubuntu-only repositories or tools"
+  }
+
+  assert {
+    condition = alltrue([
+      can(regex("(?s)\nif stat -fc %T /sys/fs/cgroup/ \\| grep -q cgroup2fs; then\n.*?\n\\s*install linux-image-cloud-amd64\n.*?\n\\s*reboot\n\\s*exit 0\n\\s*fi\n\\s*tune_io_scheduler\n", google_compute_instance_template.nomad.metadata_startup_script)),
+      length(regexall("revert_cgroups", google_compute_instance_template.nomad.metadata_startup_script)) == 2,
+    ])
+    error_message = "Debian Docker clients on a cgroup v2 host should install the newest kernel, switch to cgroup v1 and reboot once before the initialization starts, not after it"
+  }
+
+  assert {
+    condition     = !strcontains(google_compute_instance_template.nomad.metadata_startup_script, "cloud-init.target")
+    error_message = "docker-gc should start with multi-user.target, GCE Debian images have no cloud-init"
+  }
+}
