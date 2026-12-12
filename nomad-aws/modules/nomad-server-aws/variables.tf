@@ -77,7 +77,13 @@ variable "machine_image_owners" {
 variable "machine_image_names" {
   type        = list(string)
   description = "Strings to filter image names for nomad virtual machine images."
-  default     = ["ServerNomadV2-*"]
+  default     = ["ServerNomadV3-*"]
+}
+
+variable "machine_image_os" {
+  type        = string
+  description = "Operating system of the Nomad server AMI. It selects the root device name: /dev/xvda for \"debian\", /dev/sda1 otherwise."
+  default     = "debian"
 }
 
 #

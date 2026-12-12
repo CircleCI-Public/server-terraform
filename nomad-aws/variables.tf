@@ -174,7 +174,7 @@ variable "machine_image_owners" {
 variable "machine_image_names" {
   type        = list(string)
   description = "Strings to filter image names for nomad virtual machine images."
-  default     = ["ServerNomadV2-*"]
+  default     = ["ServerNomadV3-*"]
 }
 
 variable "nomad_client_version" {
@@ -205,6 +205,17 @@ variable "use_podman" {
   type        = bool
   description = "Use podman as the container runtime instead of Docker. Requires a podman-compatible AMI (cgroupv2)."
   default     = false
+}
+
+variable "machine_image_os" {
+  type        = string
+  description = "Operating system of the Nomad AMI. It selects the client startup script and the root device name (/dev/xvda for \"debian\", /dev/sda1 for \"ubuntu\") of clients and servers. It does not select the AMI: keep machine_image_names on the same operating system. For Ubuntu, set machine_image_os = \"ubuntu\" and machine_image_names = [\"ServerNomadV2-*\"]. Podman clients always use the Ubuntu script, because machine_image_names_podman selects an Ubuntu AMI."
+  default     = "debian"
+
+  validation {
+    condition     = contains(["ubuntu", "debian"], var.machine_image_os)
+    error_message = "machine_image_os must be \"ubuntu\" or \"debian\"."
+  }
 }
 
 variable "podman_cpu_quota_percent" {
