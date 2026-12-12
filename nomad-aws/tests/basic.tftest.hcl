@@ -1,8 +1,9 @@
 mock_provider "aws" {
   mock_data "aws_ami" {
     defaults = {
-      id   = "ami-12345678"
-      name = "CircleCIServerNomad-test"
+      id               = "ami-12345678"
+      name             = "CircleCIServerNomad-test"
+      root_device_name = "/dev/xvda"
     }
   }
 
@@ -95,8 +96,8 @@ run "test_launch_template_configuration" {
   }
 
   assert {
-    condition     = aws_launch_template.nomad_clients.block_device_mappings[0].device_name == "/dev/sda1"
-    error_message = "Ubuntu clients should size the /dev/sda1 root device"
+    condition     = aws_launch_template.nomad_clients.block_device_mappings[0].device_name == "/dev/xvda"
+    error_message = "Clients should size the /dev/xvda root device"
   }
 }
 
@@ -153,36 +154,6 @@ run "test_suspend_az_rebalance" {
   }
 }
 
-run "test_docker_version_by_ubuntu_release" {
-  variables {
-    nomad_server_hostname = "example.com"
-    blocked_cidrs         = ["192.168.1.0/24"]
-    dns_server            = "192.168.0.2"
-    nodes                 = 3
-    vpc_id                = "vpc-12345678"
-    aws_region            = "us-east-1"
-    basename              = "cci-nomad"
-  }
-
-  assert {
-    condition     = can(regex("(?m)^\\s*noble\\) DOCKER_VERSION=\"5:28\\.1\\.1-1~ubuntu\\.24\\.04~noble\" ;;$", data.cloudinit_config.nomad_user_data.part[0].content))
-    error_message = "Ubuntu 24.04 clients should install the noble docker-ce package"
-  }
-
-  assert {
-    condition     = can(regex("(?m)^\\s*\\*\\)\\s+DOCKER_VERSION=\"5:28\\.1\\.1-1~ubuntu\\.22\\.04~jammy\" ;;$", data.cloudinit_config.nomad_user_data.part[0].content))
-    error_message = "Ubuntu 22.04 and other releases should keep the jammy docker-ce package"
-  }
-
-  assert {
-    condition = alltrue([
-      strcontains(data.cloudinit_config.nomad_user_data.part[0].content, "docker-ce=\"$DOCKER_VERSION\""),
-      strcontains(data.cloudinit_config.nomad_user_data.part[0].content, "docker-ce-cli=\"$DOCKER_VERSION\""),
-    ])
-    error_message = "docker-ce and docker-ce-cli should install the version selected for the Ubuntu release"
-  }
-}
-
 run "test_debian_startup_script" {
   variables {
     nomad_server_hostname = "example.com"
@@ -192,7 +163,6 @@ run "test_debian_startup_script" {
     vpc_id                = "vpc-12345678"
     aws_region            = "us-east-1"
     basename              = "cci-nomad"
-    machine_image_os      = "debian"
   }
 
   assert {
@@ -200,6 +170,7 @@ run "test_debian_startup_script" {
       strcontains(data.cloudinit_config.nomad_user_data.part[0].content, "https://download.docker.com/linux/debian $CODENAME stable"),
       strcontains(data.cloudinit_config.nomad_user_data.part[0].content, "DOCKER_VERSION=\"5:28.1.1-1~debian.12~bookworm\""),
       strcontains(data.cloudinit_config.nomad_user_data.part[0].content, "/home/admin/.bashrc"),
+      strcontains(data.cloudinit_config.nomad_user_data.part[0].content, "[ \"$CODENAME\" = \"bookworm\" ] || {"),
     ])
     error_message = "Debian clients should use the Debian Docker repository, the bookworm docker-ce package and the admin user"
   }
@@ -212,11 +183,30 @@ run "test_debian_startup_script" {
     ])
     error_message = "The Debian startup script should not use Ubuntu-only repositories or tools"
   }
+}
 
-  assert {
-    condition     = aws_launch_template.nomad_clients.block_device_mappings[0].device_name == "/dev/xvda"
-    error_message = "Debian clients should size the /dev/xvda root device"
+run "test_rejects_non_debian_ami" {
+  command = plan
+
+  variables {
+    nomad_server_hostname = "example.com"
+    blocked_cidrs         = ["192.168.1.0/24"]
+    dns_server            = "192.168.0.2"
+    nodes                 = 3
+    vpc_id                = "vpc-12345678"
+    aws_region            = "us-east-1"
+    basename              = "cci-nomad"
   }
+
+  override_data {
+    target = data.aws_ami.ubuntu_focal
+    values = {
+      id               = "ami-87654321"
+      root_device_name = "/dev/sda1"
+    }
+  }
+
+  expect_failures = [aws_launch_template.nomad_clients]
 }
 
 run "test_security_group_configuration" {
@@ -312,4 +302,28 @@ run "test_mtls_configuration" {
     condition     = module.nomad_tls.nomad_tls_ca != ""
     error_message = "Nomad CA should not be empty"
   }
+}
+run "test_rejects_non_debian_podman_ami" {
+  command = plan
+
+  variables {
+    nomad_server_hostname = "example.com"
+    blocked_cidrs         = ["192.168.1.0/24"]
+    dns_server            = "192.168.0.2"
+    nodes                 = 3
+    vpc_id                = "vpc-12345678"
+    aws_region            = "us-east-1"
+    basename              = "cci-nomad"
+    use_podman            = true
+  }
+
+  override_data {
+    target = data.aws_ami.ubuntu_podman
+    values = {
+      id               = "ami-87654321"
+      root_device_name = "/dev/sda1"
+    }
+  }
+
+  expect_failures = [aws_launch_template.nomad_clients]
 }

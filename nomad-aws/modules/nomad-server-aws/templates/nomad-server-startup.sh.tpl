@@ -37,8 +37,8 @@ INSTANCE_ID=$(cloud-init query local_hostname)
 export INSTANCE_ID
 
 # Setting up PS1
-# PS1 = ubuntu@ip-172-16-4-15-server
-echo 'export PS1="\[\033[01;32m\]\u@\h-server\[\033[00m\]:\[\033[01;34m\]\w\[\033[00m\]\$ "' >> /home/ubuntu/.bashrc
+# PS1 = admin@ip-172-16-4-15-server
+echo 'export PS1="\[\033[01;32m\]\u@\h-server\[\033[00m\]:\[\033[01;34m\]\w\[\033[00m\]\$ "' >> /home/admin/.bashrc
 
 echo "--------------------------------------"
 echo "      Setting environment variables"
@@ -80,7 +80,7 @@ echo "--------------------------------------"
 echo "  Adding HashiCorp apt repository"
 echo "--------------------------------------"
 wget -O- https://apt.releases.hashicorp.com/gpg | gpg --dearmor -o /usr/share/keyrings/hashicorp-archive-keyring.gpg
-echo "deb [signed-by=/usr/share/keyrings/hashicorp-archive-keyring.gpg] https://apt.releases.hashicorp.com $(lsb_release -cs) main" | sudo tee /etc/apt/sources.list.d/hashicorp.list
+echo "deb [signed-by=/usr/share/keyrings/hashicorp-archive-keyring.gpg] https://apt.releases.hashicorp.com $(. /etc/os-release && echo "$VERSION_CODENAME") main" | sudo tee /etc/apt/sources.list.d/hashicorp.list
 
 echo "-------------------------------------------"
 echo "     Updating and Upgrading System Packages"
