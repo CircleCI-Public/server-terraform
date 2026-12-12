@@ -221,7 +221,7 @@ variable "podman_tasks_max" {
 
 variable "machine_image_names_podman" {
   type        = list(string)
-  description = "Strings to filter image names for podman nomad virtual machine images."
+  description = "Strings to filter image names for podman nomad virtual machine images. The images must be Debian 12 with the root device /dev/xvda."
   default     = ["CircleCIServerPodmanNomad*"]
 }
 

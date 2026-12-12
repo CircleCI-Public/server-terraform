@@ -186,6 +186,8 @@ run "test_debian_startup_script" {
 }
 
 run "test_rejects_non_debian_ami" {
+  command = plan
+
   variables {
     nomad_server_hostname = "example.com"
     blocked_cidrs         = ["192.168.1.0/24"]
@@ -300,4 +302,28 @@ run "test_mtls_configuration" {
     condition     = module.nomad_tls.nomad_tls_ca != ""
     error_message = "Nomad CA should not be empty"
   }
+}
+run "test_rejects_non_debian_podman_ami" {
+  command = plan
+
+  variables {
+    nomad_server_hostname = "example.com"
+    blocked_cidrs         = ["192.168.1.0/24"]
+    dns_server            = "192.168.0.2"
+    nodes                 = 3
+    vpc_id                = "vpc-12345678"
+    aws_region            = "us-east-1"
+    basename              = "cci-nomad"
+    use_podman            = true
+  }
+
+  override_data {
+    target = data.aws_ami.ubuntu_podman
+    values = {
+      id               = "ami-87654321"
+      root_device_name = "/dev/sda1"
+    }
+  }
+
+  expect_failures = [aws_launch_template.nomad_clients]
 }

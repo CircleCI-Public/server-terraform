@@ -4,7 +4,7 @@ export DEBIAN_FRONTEND=noninteractive
 UNAME="$(uname -r)"
 export UNAME
 CODENAME="$(. /etc/os-release && echo "$VERSION_CODENAME")"
-[ "$CODENAME" = "bookworm" ] || { echo "nomad-startup.sh needs Debian 12 (bookworm), found '$CODENAME'. Check machine_image_names."; exit 1; }
+[ "$CODENAME" = "bookworm" ] || { echo "nomad-startup.sh needs Debian 12 (bookworm), found '$CODENAME'. Check machine_image_names or machine_image_names_podman."; exit 1; }
 
 retry() {
     local -r -i max_attempts=${apt_retry_max_attempts}
