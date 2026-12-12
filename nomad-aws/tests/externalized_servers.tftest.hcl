@@ -112,6 +112,11 @@ run "test_server_launch_template" {
     condition     = module.server[0].launch_template.block_device_mappings[0].ebs[0].volume_size == 50
     error_message = "Launch template should have correct disk size"
   }
+
+  assert {
+    condition     = module.server[0].launch_template.block_device_mappings[0].device_name == "/dev/xvda"
+    error_message = "Servers should default to the Debian /dev/xvda root device"
+  }
 }
 
 run "test_server_autoscaling_group" {
