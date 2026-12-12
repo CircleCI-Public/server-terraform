@@ -118,6 +118,13 @@ resource "aws_launch_template" "nomad_clients" {
     }
   }
 
+  lifecycle {
+    precondition {
+      condition     = (var.use_podman ? data.aws_ami.ubuntu_podman[0].root_device_name : data.aws_ami.ubuntu_focal.root_device_name) == "/dev/xvda"
+      error_message = "The Nomad client AMI must be a Debian 12 AMI with the root device /dev/xvda. Check machine_image_names."
+    }
+  }
+
   dynamic "iam_instance_profile" {
     for_each = local.nomad_client_instance_role != null ? [1] : []
     content {

@@ -190,7 +190,7 @@ By default, AWS rebalances the Nomad clients Auto Scaling group across availabil
 | <a name="input_subnet"></a> [subnet](#input\_subnet) | Subnet ID | `string` | `""` | no |
 | <a name="input_subnets"></a> [subnets](#input\_subnets) | Subnet IDs | `list(string)` | <pre>[<br/>  ""<br/>]</pre> | no |
 | <a name="input_suspend_az_rebalance"></a> [suspend\_az\_rebalance](#input\_suspend\_az\_rebalance) | If true, suspend AZRebalance on the Nomad clients Auto Scaling group. AWS AZ rebalancing terminates clients without draining them in Nomad, which loses running jobs. While suspended, zones can stay uneven after a zone recovers from a capacity shortage. | `bool` | `false` | no |
-| <a name="input_use_podman"></a> [use\_podman](#input\_use\_podman) | Use podman as the container runtime instead of Docker. Requires a podman-compatible AMI (cgroupv2). | `bool` | `false` | no |
+| <a name="input_use_podman"></a> [use\_podman](#input\_use\_podman) | Use podman as the container runtime instead of Docker. Requires a Debian 12 podman-compatible AMI (cgroupv2). | `bool` | `false` | no |
 | <a name="input_volume_type"></a> [volume\_type](#input\_volume\_type) | The EBS volume type of the node. If gp3 is not available in your desired region, switch to gp2 | `string` | `"gp3"` | no |
 | <a name="input_vpc_id"></a> [vpc\_id](#input\_vpc\_id) | VPC ID of VPC used for Nomad resources | `string` | n/a | yes |
 

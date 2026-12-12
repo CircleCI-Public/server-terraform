@@ -1,8 +1,9 @@
 mock_provider "aws" {
   mock_data "aws_ami" {
     defaults = {
-      id   = "ami-12345678"
-      name = "CircleCIServerNomad-test"
+      id               = "ami-12345678"
+      name             = "CircleCIServerNomad-test"
+      root_device_name = "/dev/xvda"
     }
   }
 
@@ -169,6 +170,7 @@ run "test_debian_startup_script" {
       strcontains(data.cloudinit_config.nomad_user_data.part[0].content, "https://download.docker.com/linux/debian $CODENAME stable"),
       strcontains(data.cloudinit_config.nomad_user_data.part[0].content, "DOCKER_VERSION=\"5:28.1.1-1~debian.12~bookworm\""),
       strcontains(data.cloudinit_config.nomad_user_data.part[0].content, "/home/admin/.bashrc"),
+      strcontains(data.cloudinit_config.nomad_user_data.part[0].content, "[ \"$CODENAME\" = \"bookworm\" ] || {"),
     ])
     error_message = "Debian clients should use the Debian Docker repository, the bookworm docker-ce package and the admin user"
   }
@@ -181,11 +183,28 @@ run "test_debian_startup_script" {
     ])
     error_message = "The Debian startup script should not use Ubuntu-only repositories or tools"
   }
+}
 
-  assert {
-    condition     = aws_launch_template.nomad_clients.block_device_mappings[0].device_name == "/dev/xvda"
-    error_message = "Debian clients should size the /dev/xvda root device"
+run "test_rejects_non_debian_ami" {
+  variables {
+    nomad_server_hostname = "example.com"
+    blocked_cidrs         = ["192.168.1.0/24"]
+    dns_server            = "192.168.0.2"
+    nodes                 = 3
+    vpc_id                = "vpc-12345678"
+    aws_region            = "us-east-1"
+    basename              = "cci-nomad"
   }
+
+  override_data {
+    target = data.aws_ami.ubuntu_focal
+    values = {
+      id               = "ami-87654321"
+      root_device_name = "/dev/sda1"
+    }
+  }
+
+  expect_failures = [aws_launch_template.nomad_clients]
 }
 
 run "test_security_group_configuration" {

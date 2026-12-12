@@ -203,7 +203,7 @@ variable "apt_retry_max_attempts" {
 
 variable "use_podman" {
   type        = bool
-  description = "Use podman as the container runtime instead of Docker. Requires a podman-compatible AMI (cgroupv2)."
+  description = "Use podman as the container runtime instead of Docker. Requires a Debian 12 podman-compatible AMI (cgroupv2)."
   default     = false
 }
 
