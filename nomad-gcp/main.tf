@@ -99,7 +99,7 @@ resource "google_compute_instance_template" "nomad" {
   }
 
   metadata_startup_script = templatefile(
-    "${path.module}/templates/nomad-startup.sh.tpl",
+    "${path.module}/templates/${var.machine_image_os == "debian" ? "nomad-startup-debian.sh.tpl" : "nomad-startup.sh.tpl"}",
     {
       nomad_version          = var.nomad_version
       add_server_join        = var.add_server_join ? var.add_server_join : ""

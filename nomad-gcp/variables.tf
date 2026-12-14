@@ -189,6 +189,17 @@ variable "machine_image_family" {
   default     = "circleci-server-nomad-image-2404"
 }
 
+variable "machine_image_os" {
+  type        = string
+  description = "Operating system of the Nomad client image. It selects the client startup script. It does not select the image: when you set \"debian\", also set machine_image_project and machine_image_family to a Debian 12 image, for example \"debian-cloud\" and \"debian-12\"."
+  default     = "ubuntu"
+
+  validation {
+    condition     = contains(["ubuntu", "debian"], var.machine_image_os)
+    error_message = "machine_image_os must be \"ubuntu\" or \"debian\"."
+  }
+}
+
 variable "nomad_version" {
   type        = string
   description = "The version of Nomad to install"
