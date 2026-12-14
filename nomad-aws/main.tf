@@ -62,7 +62,7 @@ data "cloudinit_config" "nomad_user_data" {
   part {
     content_type = "text/x-shellscript"
     content = templatefile(
-      "${path.module}/template/${var.machine_image_os == "debian" ? "nomad-startup-debian.sh.tpl" : "nomad-startup.sh.tpl"}",
+      "${path.module}/template/nomad-startup.sh.tpl",
       {
         nomad_version            = var.nomad_client_version
         client_tls_cert          = module.nomad_tls.nomad_client_cert
@@ -110,11 +110,18 @@ resource "aws_launch_template" "nomad_clients" {
   }
 
   block_device_mappings {
-    device_name = var.machine_image_os == "debian" ? "/dev/xvda" : "/dev/sda1"
+    device_name = "/dev/xvda"
 
     ebs {
       volume_type = var.volume_type
       volume_size = var.disk_size_gb
+    }
+  }
+
+  lifecycle {
+    precondition {
+      condition     = (var.use_podman ? data.aws_ami.ubuntu_podman[0].root_device_name : data.aws_ami.ubuntu_focal.root_device_name) == "/dev/xvda"
+      error_message = "The Nomad client AMI must be a Debian 12 AMI with the root device /dev/xvda. Check ${var.use_podman ? "machine_image_names_podman" : "machine_image_names"}."
     }
   }
 

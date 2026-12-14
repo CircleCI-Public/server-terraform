@@ -37,13 +37,18 @@ resource "aws_launch_template" "nomad-servers" {
     associate_public_ip_address = var.public_ip
   }
   block_device_mappings {
-    device_name = var.machine_image_os == "debian" ? "/dev/xvda" : "/dev/sda1"
+    device_name = "/dev/xvda"
     ebs {
       volume_size = var.disk_size_gb
     }
   }
   lifecycle {
     create_before_destroy = true
+
+    precondition {
+      condition     = data.aws_ami.ubuntu_focal.root_device_name == "/dev/xvda"
+      error_message = "The Nomad server AMI must be a Debian 12 AMI with the root device /dev/xvda. Check machine_image_names."
+    }
   }
 }
 

@@ -1,7 +1,8 @@
 mock_provider "aws" {
   mock_data "aws_ami" {
     defaults = {
-      id = "ami-12345678"
+      id               = "ami-12345678"
+      root_device_name = "/dev/xvda"
     }
   }
 
